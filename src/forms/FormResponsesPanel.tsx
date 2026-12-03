@@ -183,7 +183,7 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
                 <span>
                   <strong>{item.respondentName || "Unnamed"}</strong>
                   <span className="gform-muted" style={{ display: "block" }}>
-                    {item.respondentPhone || item.respondentEmail || "No identifier"}
+                    {item.respondentEmail || item.respondentPhone || "No identifier"}
                   </span>
                 </span>
                 <span className="gform-muted">
@@ -203,7 +203,8 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
               <div>
                 <h2 style={{ fontSize: 20 }}>{selected.respondentName || "Unnamed"}</h2>
                 <p className="gform-muted">
-                  {selected.respondentPhone || selected.respondentEmail || "No identifier"} ·{" "}
+                  {selected.respondentEmail || "No email"}
+                  {selected.respondentPhone ? ` · ${selected.respondentPhone}` : ""} ·{" "}
                   {new Date(selected.submittedAt).toLocaleString("en-IN")}
                 </p>
               </div>
@@ -212,6 +213,10 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
               </button>
             </div>
             <dl style={{ marginTop: 16, display: "grid", gap: 12 }}>
+              <div>
+                <dt className="gform-muted">Email address</dt>
+                <dd style={{ margin: "4px 0 0" }}>{selected.respondentEmail || "—"}</dd>
+              </div>
               {selected.answers.map((answer) => (
                 <div key={answer.fieldId}>
                   <dt className="gform-muted">{answer.label}</dt>

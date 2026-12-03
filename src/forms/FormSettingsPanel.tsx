@@ -80,6 +80,20 @@ export function FormSettingsPanel({ draft, form, onChange, onAcceptingChange }: 
             />
           </label>
           <p className="gform-muted">Required questions must be answered before a patient can submit.</p>
+          <div className="gform-email-setting">
+            <h3>Email collection</h3>
+            <p>
+              Collect email addresses: <strong>Enabled</strong>
+            </p>
+            <p>
+              Email address is required: <strong>Always enabled</strong>
+            </p>
+            <p className="gform-muted">
+              Every respondent must provide an email address before they can submit. The email field appears
+              automatically at the top of the public form and cannot be deleted, duplicated, reordered, or made
+              optional.
+            </p>
+          </div>
         </div>
       </article>
 

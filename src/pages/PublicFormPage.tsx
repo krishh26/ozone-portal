@@ -1,8 +1,10 @@
 import { useMemo, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { getPublicForm, submitPublicForm, type FormField, type PublicForm } from "../api/client";
+import { RESPONDENT_EMAIL_FIELD_ID, trimEmail, validateRespondentEmail } from "../forms/email";
 import { FormRenderer } from "../forms/FormRenderer";
 import { newId, sectionRanges } from "../forms/fields";
+import { RespondentEmailField } from "../forms/RespondentEmailField";
 import "../forms/gform.css";
 import { ApiError } from "../lib/api";
 
@@ -10,6 +12,7 @@ export function PublicFormPage() {
   const { publicId = "" } = useParams();
   const [form, setForm] = useState<PublicForm | null>(null);
   const [values, setValues] = useState<Record<string, string | string[]>>({});
+  const [respondentEmail, setRespondentEmail] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,10 +47,14 @@ export function PublicFormPage() {
       : form.fields
     : [];
 
-  function validateSection(fields: FormField[]) {
+  function validateSection(fields: FormField[], includeEmail: boolean) {
     const nextErrors: Record<string, string> = {};
+    if (includeEmail) {
+      const emailError = validateRespondentEmail(respondentEmail);
+      if (emailError) nextErrors[RESPONDENT_EMAIL_FIELD_ID] = emailError;
+    }
     for (const field of fields) {
-      if (field.type === "heading" || !field.required) continue;
+      if (field.type === "heading" || field.type === "email" || !field.required) continue;
       const value = values[field.fieldId];
       const empty = Array.isArray(value) ? value.length === 0 : !String(value ?? "").trim();
       if (empty) nextErrors[field.fieldId] = "This question is required.";
@@ -60,11 +67,13 @@ export function PublicFormPage() {
     event.preventDefault();
     if (!form || submitting) return;
     if (paged && sectionIndex < ranges.length - 1) {
-      if (!validateSection(visibleFields)) return;
+      if (!validateSection(visibleFields, true)) return;
       setSectionIndex((index) => index + 1);
       return;
     }
-    if (!validateSection(visibleFields)) return;
+    if (!validateSection(visibleFields, true)) return;
+    const email = trimEmail(respondentEmail);
+    setRespondentEmail(email);
     setSubmitting(true);
     setError("");
     setErrors({});
@@ -72,7 +81,11 @@ export function PublicFormPage() {
       const result = await submitPublicForm(publicId, {
         answers: form.fields
           .filter((field) => field.type !== "heading")
-          .map((field) => ({ fieldId: field.fieldId, value: values[field.fieldId] ?? "" })),
+          .map((field) => ({
+            fieldId: field.fieldId,
+            value: field.type === "email" ? email : (values[field.fieldId] ?? ""),
+          })),
+        respondentEmail: email,
         consentAccepted: consent,
         clientSubmissionId,
         companyWebsite: "",
@@ -124,10 +137,25 @@ export function PublicFormPage() {
         </article>
 
         {form && !done ? (
-          <form onSubmit={onSubmit}>
+          <form onSubmit={onSubmit} noValidate>
+            <RespondentEmailField
+              value={respondentEmail}
+              error={errors[RESPONDENT_EMAIL_FIELD_ID]}
+              disabled={submitting}
+              onChange={(value) => {
+                setRespondentEmail(value);
+                if (errors[RESPONDENT_EMAIL_FIELD_ID]) {
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next[RESPONDENT_EMAIL_FIELD_ID];
+                    return next;
+                  });
+                }
+              }}
+            />
             <FormRenderer
               variant="public"
-              fields={visibleFields}
+              fields={visibleFields.filter((field) => field.type !== "email")}
               allFields={form.fields}
               values={values}
               errors={errors}

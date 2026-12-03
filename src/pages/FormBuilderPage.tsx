@@ -4,6 +4,7 @@ import { formAction, getForm, saveForm, type ClinicForm, type FormField } from "
 import { ConfirmModal } from "../components/ConfirmModal";
 import { EyeIcon } from "../components/icons";
 import { FormRenderer } from "../forms/FormRenderer";
+import { RespondentEmailField } from "../forms/RespondentEmailField";
 import { FormResponsesPanel } from "../forms/FormResponsesPanel";
 import { FormSettingsPanel, type FormDraft } from "../forms/FormSettingsPanel";
 import { QuestionCard } from "../forms/QuestionCard";
@@ -95,6 +96,7 @@ export function FormBuilderPage() {
   const [publishing, setPublishing] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ index: number; section: boolean } | null>(null);
   const [previewValues, setPreviewValues] = useState<Record<string, string | string[]>>({});
+  const [previewEmail, setPreviewEmail] = useState("");
   const lastSaved = useRef("");
   const saveGen = useRef(0);
   const skipHistory = useRef(false);
@@ -534,9 +536,10 @@ export function FormBuilderPage() {
                 <h1>{draft.title || "Untitled form"}</h1>
                 {draft.description ? <p>{draft.description}</p> : null}
               </article>
+              <RespondentEmailField value={previewEmail} onChange={setPreviewEmail} />
               <FormRenderer
                 variant="public"
-                fields={draft.fields}
+                fields={draft.fields.filter((field) => field.type !== "email")}
                 values={previewValues}
                 onChange={(fieldId, value) => setPreviewValues((current) => ({ ...current, [fieldId]: value }))}
               />

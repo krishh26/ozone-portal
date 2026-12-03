@@ -118,6 +118,7 @@ export function FormResponsesPage() {
           <thead className="border-b text-xs uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Person</th>
+              <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Form</th>
               <th className="px-4 py-3">Submitted</th>
               <th className="px-4 py-3">Status</th>
@@ -129,8 +130,9 @@ export function FormResponsesPage() {
               <tr key={item.id} className="border-b last:border-0">
                 <td className="px-4 py-3">
                   <p>{item.respondentName || "Unnamed"}</p>
-                  <p className="text-xs text-slate-500">{item.respondentPhone || item.respondentEmail || "No identifier"}</p>
+                  <p className="text-xs text-slate-500">{item.respondentPhone || "No phone"}</p>
                 </td>
+                <td className="px-4 py-3">{item.respondentEmail || "—"}</td>
                 <td className="px-4 py-3">{item.formTitle}</td>
                 <td className="px-4 py-3">{new Date(item.submittedAt).toLocaleString("en-IN")}</td>
                 <td className="px-4 py-3 capitalize">{item.reviewStatus}</td>
@@ -159,7 +161,8 @@ export function FormResponsesPage() {
               </div>
               <button type="button" onClick={() => setSelected(null)}>Close</button>
             </div>
-            <p className="mb-3 text-sm">{selected.respondentName || "No name mapped"}</p>
+            <p className="mb-1 text-sm">{selected.respondentName || "No name mapped"}</p>
+            <p className="mb-3 text-sm">{selected.respondentEmail || "—"}</p>
             <dl className="space-y-3 text-sm">
               {selected.answers.map((answer) => (
                 <div key={answer.fieldId}>

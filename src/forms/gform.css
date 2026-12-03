@@ -1055,6 +1055,23 @@
   }
 }
 
+.gform-email-setting {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gform-border);
+}
+
+.gform-email-setting h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.gform-email-setting p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
 @media (max-width: 640px) {
   .gform-tab {
     padding-left: 10px;

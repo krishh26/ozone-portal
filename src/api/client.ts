@@ -418,7 +418,12 @@ export interface ClinicForm {
   status: FormStatus;
   currentVersion: number;
   fields: FormField[];
-  settings: { confirmationMessage: string; consentText: string };
+  settings: {
+    confirmationMessage: string;
+    consentText: string;
+    collectEmail?: boolean;
+    emailRequired?: boolean;
+  };
   submissionCount: number;
   createdAt: string;
   updatedAt: string;
@@ -430,7 +435,12 @@ export interface PublicForm {
   description: string;
   version: number;
   fields: FormField[];
-  settings: { confirmationMessage: string; consentText: string };
+  settings: {
+    confirmationMessage: string;
+    consentText: string;
+    collectEmail?: boolean;
+    emailRequired?: boolean;
+  };
 }
 
 export interface FormSubmission {
@@ -496,6 +506,7 @@ export async function submitPublicForm(
   publicId: string,
   body: {
     answers: { fieldId: string; value: unknown }[];
+    respondentEmail: string;
     consentAccepted: boolean;
     clientSubmissionId: string;
     companyWebsite?: string;
