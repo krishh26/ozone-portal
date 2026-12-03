@@ -51,6 +51,26 @@
   flex: 1;
 }
 
+.gform-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--gform-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gform-back:hover {
+  background: #f1f3f4;
+}
+
 .gform-form-icon {
   display: grid;
   place-items: center;

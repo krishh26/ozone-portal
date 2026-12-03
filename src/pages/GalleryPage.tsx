@@ -10,7 +10,7 @@ import {
 import { ConfirmModal } from "../components/ConfirmModal";
 import { IconButton } from "../components/IconButton";
 import { CheckIcon, EyeIcon, EyeOffIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const CATEGORIES = ["skin", "laser", "hair", "events"] as const;
 
@@ -18,7 +18,6 @@ export function GalleryPage() {
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("skin");
   const [image, setImage] = useState("");
@@ -29,11 +28,10 @@ export function GalleryPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       setItems(await listGallery());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load gallery.");
+      toastError(errorText(err, "Could not load gallery."));
     } finally {
       setLoading(false);
     }
@@ -46,11 +44,11 @@ export function GalleryPage() {
   async function handleUpload(file?: File) {
     if (!file) return;
     setUploading(true);
-    setError("");
     try {
       setImage(await uploadGalleryImage(file));
+      toastSuccess("Image uploaded.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload image.");
+      toastError(errorText(err, "Could not upload image."));
     } finally {
       setUploading(false);
     }
@@ -59,11 +57,10 @@ export function GalleryPage() {
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
     if (!image) {
-      setError("Please upload an image.");
+      toastError("Please upload an image.");
       return;
     }
     setSaving(true);
-    setError("");
     try {
       const created = await createGalleryItem({
         title: title.trim() || "Gallery image",
@@ -75,8 +72,9 @@ export function GalleryPage() {
       setTitle("");
       setImage("");
       setCategory("skin");
+      toastSuccess("Image added to gallery.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not add image.");
+      toastError(errorText(err, "Could not add image."));
     } finally {
       setSaving(false);
     }
@@ -86,21 +84,22 @@ export function GalleryPage() {
     try {
       const updated = await updateGalleryItem(item.id, { published: !item.published });
       setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+      toastSuccess(updated.published ? "Image published." : "Image hidden.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update image.");
+      toastError(errorText(err, "Could not update image."));
     }
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    setError("");
     try {
       await deleteGalleryItem(pendingDelete.id);
       setItems((current) => current.filter((row) => row.id !== pendingDelete.id));
       setPendingDelete(null);
+      toastSuccess("Image removed.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not delete image.");
+      toastError(errorText(err, "Could not delete image."));
     } finally {
       setDeleting(false);
     }
@@ -166,10 +165,6 @@ export function GalleryPage() {
           className="md:col-span-2"
         />
       </form>
-
-      {error ? (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       {loading ? (
         <p className="text-slate-500">Loading gallery…</p>

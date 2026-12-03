@@ -9,7 +9,7 @@ import {
 } from "../api/client";
 import { IconButton } from "../components/IconButton";
 import { ArrowLeftIcon, SaveIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const EMPTY = {
   name: "",
@@ -36,7 +36,6 @@ export function ServiceFormPage() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (isNew) return;
@@ -64,7 +63,7 @@ export function ServiceFormPage() {
         });
       })
       .catch((err) => {
-        setError(err instanceof ApiError ? err.message : "Could not load service.");
+        toastError(errorText(err, "Could not load service."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -80,7 +79,6 @@ export function ServiceFormPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError("");
     setSaving(true);
     const payload = {
       name: form.name,
@@ -104,9 +102,10 @@ export function ServiceFormPage() {
       } else if (id) {
         await updateClinicService(id, payload);
       }
+      toastSuccess(isNew ? "Service created." : "Service saved.");
       navigate("/services");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save service.");
+      toastError(errorText(err, "Could not save service."));
     } finally {
       setSaving(false);
     }
@@ -130,10 +129,6 @@ export function ServiceFormPage() {
           label="Back to list"
         />
       </div>
-
-      {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       <div className="grid grid-cols-12 items-start gap-6">
         <div className="col-span-12 space-y-4 lg:col-span-6">
@@ -214,11 +209,11 @@ export function ServiceFormPage() {
                   e.target.value = "";
                   if (!file) return;
                   setUploading(true);
-                  setError("");
                   try {
                     update("image", await uploadServiceImage(file));
+                    toastSuccess("Image uploaded.");
                   } catch (err) {
-                    setError(err instanceof ApiError ? err.message : "Could not upload image.");
+                    toastError(errorText(err, "Could not upload image."));
                   } finally {
                     setUploading(false);
                   }

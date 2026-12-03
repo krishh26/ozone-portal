@@ -7,7 +7,7 @@ import {
 } from "../api/client";
 import { IconButton } from "../components/IconButton";
 import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, XIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUS_OPTIONS: InquiryStatus[] = ["new", "read", "contacted", "closed"];
 
@@ -46,12 +46,10 @@ export function InquiriesPage() {
   const [status, setStatus] = useState("");
   const [type, setType] = useState("inquiry");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selected, setSelected] = useState<Inquiry | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const result = await listInquiries({
         page,
@@ -63,7 +61,7 @@ export function InquiriesPage() {
       setPages(result.pages);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load inquiries.");
+      toastError(errorText(err, "Could not load inquiries."));
     } finally {
       setLoading(false);
     }
@@ -81,8 +79,9 @@ export function InquiriesPage() {
       const updated = await updateInquiryStatus(inquiry.id, next);
       setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
       setSelected((current) => (current?.id === updated.id ? updated : current));
+      toastSuccess("Inquiry status updated.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update status.");
+      toastError(errorText(err, "Could not update status."));
     }
   }
 
@@ -129,10 +128,6 @@ export function InquiriesPage() {
             <option value="appointment">Appointments</option>
           </select>
         </div>
-
-        {error ? (
-          <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        ) : null}
 
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
           <div className="overflow-x-auto">

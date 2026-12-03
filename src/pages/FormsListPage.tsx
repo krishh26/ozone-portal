@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { formAction, listForms, type ClinicForm, type FormStatus } from "../api/client";
+import { useNavigate } from "react-router-dom";
+import { deleteForm, formAction, listForms, type ClinicForm, type FormStatus } from "../api/client";
+import { ConfirmModal } from "../components/ConfirmModal";
+import { IconButton } from "../components/IconButton";
+import { CopyIcon, PencilIcon, PlusIcon, ShareIcon, StopCircleIcon, TrashIcon } from "../components/icons";
 import { FormsNav } from "../forms/FormsNav";
-import { ApiError } from "../lib/api";
+import { ShareFormDialog } from "../forms/ShareLink";
+import "../forms/gform.css";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
+
+function unwrapForm(result: ClinicForm | { form: ClinicForm }, fallback: ClinicForm) {
+  if ("form" in result && result.form) return result.form;
+  if ("id" in result) return result;
+  return fallback;
+}
 
 const STATUSES: FormStatus[] = ["draft", "published", "closed", "archived"];
 
@@ -15,18 +26,20 @@ export function FormsListPage() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<ClinicForm | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [shareForm, setShareForm] = useState<ClinicForm | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const result = await listForms({ page, q: query.trim() || undefined, status: status || undefined });
       setItems(result.items);
       setPages(result.pages);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load forms.");
+      toastError(errorText(err, "Could not load forms."));
     } finally {
       setLoading(false);
     }
@@ -41,18 +54,55 @@ export function FormsListPage() {
     try {
       const result = await formAction(id, action);
       if (action === "duplicate" && result && "id" in result) {
+        toastSuccess("Form duplicated.");
         navigate(`/forms/${result.id}/edit`);
         return;
       }
+      toastSuccess(action === "close" ? "Form closed." : "Form updated.");
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Action failed.");
+      toastError(errorText(err, "Action failed."));
+    }
+  }
+
+  async function publishShareTarget() {
+    if (!shareForm) return;
+    setPublishing(true);
+    try {
+      const result = await formAction(shareForm.id, "publish");
+      const updated = unwrapForm(result, shareForm);
+      setShareForm(updated);
+      setItems((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+      toastSuccess("Form published.");
+    } catch (err) {
+      toastError(errorText(err, "Could not publish."));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await deleteForm(pendingDelete.id);
+      setItems((current) => current.filter((item) => item.id !== pendingDelete.id));
+      setTotal((current) => Math.max(0, current - 1));
+      setPendingDelete(null);
+      toastSuccess("Form deleted.");
+    } catch (err) {
+      toastError(errorText(err, "Could not delete form."));
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
     <div>
-      <FormsNav />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <FormsNav />
+        <IconButton to="/forms/new" variant="primary" icon={<PlusIcon />} label="Create form" />
+      </div>
       <div className="mb-4 grid gap-3 md:grid-cols-[1fr_180px]">
         <input
           className="rounded-lg border border-slate-200 bg-white px-3 py-2"
@@ -80,7 +130,6 @@ export function FormsListPage() {
         </select>
       </div>
       <p className="mb-3 text-sm text-slate-500">{total} forms</p>
-      {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
       {loading ? <p className="text-sm text-slate-500">Loading forms…</p> : null}
       {!loading && items.length === 0 ? <p className="text-sm text-slate-500">No forms yet.</p> : null}
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
@@ -101,24 +150,24 @@ export function FormsListPage() {
                 <td className="px-4 py-3 capitalize">{form.status}</td>
                 <td className="px-4 py-3">{form.submissionCount}</td>
                 <td className="px-4 py-3">{new Date(form.updatedAt).toLocaleString("en-IN")}</td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-2">
-                    <Link className="text-amber-800" to={`/forms/${form.id}/edit`}>
-                      Edit
-                    </Link>
-                    <button type="button" className="text-slate-700" onClick={() => void run(form.id, "duplicate")}>
-                      Duplicate
-                    </button>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <div className="inline-flex items-center">
+                    <IconButton to={`/forms/${form.id}/edit`} icon={<PencilIcon />} label="Edit" />
+                    <IconButton icon={<ShareIcon />} label="Share" onClick={() => setShareForm(form)} />
+                    <IconButton icon={<CopyIcon />} label="Duplicate" onClick={() => void run(form.id, "duplicate")} />
                     {form.status === "published" ? (
-                      <button type="button" className="text-slate-700" onClick={() => void run(form.id, "close")}>
-                        Close
-                      </button>
+                      <IconButton
+                        icon={<StopCircleIcon />}
+                        label="Close"
+                        onClick={() => void run(form.id, "close")}
+                      />
                     ) : null}
-                    {form.status !== "archived" ? (
-                      <button type="button" className="text-red-700" onClick={() => void run(form.id, "archive")}>
-                        Archive
-                      </button>
-                    ) : null}
+                    <IconButton
+                      variant="danger"
+                      icon={<TrashIcon />}
+                      label="Delete"
+                      onClick={() => setPendingDelete(form)}
+                    />
                   </div>
                 </td>
               </tr>
@@ -137,6 +186,30 @@ export function FormsListPage() {
           Next
         </button>
       </div>
+
+      <ShareFormDialog
+        open={Boolean(shareForm)}
+        form={shareForm}
+        title={shareForm?.title || ""}
+        publishing={publishing}
+        onClose={() => {
+          if (!publishing) setShareForm(null);
+        }}
+        onPublish={publishShareTarget}
+      />
+
+      {pendingDelete ? (
+        <ConfirmModal
+          title="Delete form?"
+          description={`Delete “${pendingDelete.title}”? This removes the form and its responses. This cannot be undone.`}
+          confirmLabel="Delete"
+          loading={deleting}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => {
+            if (!deleting) setPendingDelete(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

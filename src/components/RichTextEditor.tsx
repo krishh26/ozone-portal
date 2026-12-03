@@ -6,6 +6,7 @@ import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { uploadBlogImage } from "../api/client";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 interface RichTextEditorProps {
   value: string;
@@ -90,8 +91,9 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
     try {
       const url = await uploadBlogImage(file);
       editor.chain().focus().setImage({ src: url }).run();
+      toastSuccess("Image uploaded.");
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not upload image.");
+      toastError(errorText(error, "Could not upload image."));
     }
   }
 

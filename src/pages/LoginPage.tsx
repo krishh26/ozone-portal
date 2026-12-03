@@ -4,23 +4,22 @@ import { useAuth } from "../auth/AuthContext";
 import { IconButton } from "../components/IconButton";
 import { LogInIcon } from "../components/icons";
 import { Footer } from "../layout/Footer";
+import { toastError } from "../lib/toast";
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError("");
     setLoading(true);
     const result = await login(email, password);
     setLoading(false);
     if (!result.ok) {
-      setError(result.error);
+      toastError(result.error);
       return;
     }
     navigate("/inquiries", { replace: true });
@@ -40,12 +39,6 @@ export function LoginPage() {
         <p className="mt-2 text-sm text-slate-500">
           Sign in to view website contact inquiries and appointment requests.
         </p>
-
-        {error ? (
-          <div className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-            {error}
-          </div>
-        ) : null}
 
         <label className="mt-6 block text-sm font-medium text-slate-700" htmlFor="email">
           Email

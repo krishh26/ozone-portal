@@ -10,7 +10,7 @@ import {
   type ReviewStatus,
 } from "../api/client";
 import { FormsNav } from "../forms/FormsNav";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUSES: ReviewStatus[] = ["new", "reviewed", "completed"];
 
@@ -27,7 +27,6 @@ export function FormResponsesPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     listForms({ page: 1, limit: 100 })
@@ -37,7 +36,6 @@ export function FormResponsesPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const result = await listFormSubmissions({
         page,
@@ -51,7 +49,7 @@ export function FormResponsesPage() {
       setPages(result.pages);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load responses.");
+      toastError(errorText(err, "Could not load responses."));
     } finally {
       setLoading(false);
     }
@@ -66,7 +64,7 @@ export function FormResponsesPage() {
     try {
       setSelected(await getFormSubmission(id));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not open response.");
+      toastError(errorText(err, "Could not open response."));
     }
   }
 
@@ -76,14 +74,17 @@ export function FormResponsesPage() {
       const updated = await updateSubmissionStatus(selected.id, reviewStatus);
       setSelected(updated);
       setItems((current) => current.map((item) => (item.id === updated.id ? { ...item, reviewStatus } : item)));
+      toastSuccess("Response status updated.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update status.");
+      toastError(errorText(err, "Could not update status."));
     }
   }
 
   return (
     <div>
-      <FormsNav />
+      <div className="mb-5">
+        <FormsNav />
+      </div>
       <div className="mb-4 grid gap-3 md:grid-cols-5">
         <input className="rounded-lg border bg-white px-3 py-2" placeholder="Search name, phone, email" value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} />
         <select className="rounded-lg border bg-white px-3 py-2" value={formId} onChange={(event) => { setPage(1); setFormId(event.target.value); }}>
@@ -104,13 +105,22 @@ export function FormResponsesPage() {
         <button
           type="button"
           className="rounded-lg bg-amber-800 px-3 py-1.5 text-white disabled:opacity-50"
-          disabled={!formId}
-          onClick={() => void downloadFormCsv(formId).catch((err) => setError(err instanceof ApiError ? err.message : "Export failed."))}
+          disabled={total === 0}
+          onClick={() =>
+            void downloadFormCsv({
+              formId: formId || undefined,
+              status: status || undefined,
+              q: query.trim() || undefined,
+              from: from || undefined,
+              to: to || undefined,
+            })
+              .then(() => toastSuccess("Excel file downloaded."))
+              .catch((err) => toastError(errorText(err, "Export failed.")))
+          }
         >
-          Export CSV
+          Export Excel
         </button>
       </div>
-      {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
       {loading ? <p className="text-sm text-slate-500">Loading responses…</p> : null}
       {!loading && items.length === 0 ? <p className="text-sm text-slate-500">No responses match these filters.</p> : null}
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">

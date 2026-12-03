@@ -8,7 +8,7 @@ import {
   type FormSubmission,
   type ReviewStatus,
 } from "../api/client";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUSES: ReviewStatus[] = ["new", "reviewed", "completed"];
 
@@ -26,7 +26,6 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
   const [selected, setSelected] = useState<FormSubmission | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [loading, setLoading] = useState(Boolean(formId));
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!formId) {
@@ -42,7 +41,7 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
         setTotal(result.total);
         onTotalChange?.(result.total);
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load responses."))
+      .catch((err) => toastError(errorText(err, "Could not load responses.")))
       .finally(() => setLoading(false));
   }, [formId]);
 
@@ -56,7 +55,7 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
       setSelected(await getFormSubmission(id));
       setView("individual");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not open response.");
+      toastError(errorText(err, "Could not open response."));
     }
   }
 
@@ -66,8 +65,9 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
       const updated = await updateSubmissionStatus(selected.id, reviewStatus);
       setSelected(updated);
       setItems((current) => current.map((item) => (item.id === updated.id ? { ...item, reviewStatus } : item)));
+      toastSuccess("Response status updated.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update status.");
+      toastError(errorText(err, "Could not update status."));
     }
   }
 
@@ -89,13 +89,13 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
               disabled={!formId || count === 0}
               onClick={() =>
                 formId
-                  ? void downloadFormCsv(formId).catch((err) =>
-                      setError(err instanceof ApiError ? err.message : "Export failed."),
-                    )
+                  ? void downloadFormCsv(formId)
+                      .then(() => toastSuccess("Excel file downloaded."))
+                      .catch((err) => toastError(errorText(err, "Export failed.")))
                   : undefined
               }
             >
-              Export
+              Export Excel
             </button>
           </div>
           <div className="gform-subtabs" style={{ marginTop: 16 }}>
@@ -118,8 +118,6 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
           </div>
         </div>
       </article>
-
-      {error ? <p className="gform-error">{error}</p> : null}
 
       {loading ? (
         <article className="gform-card">

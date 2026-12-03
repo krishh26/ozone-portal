@@ -10,7 +10,7 @@ import {
 import { IconButton } from "../components/IconButton";
 import { ArrowLeftIcon, SaveIcon } from "../components/icons";
 import { RichTextEditor } from "../components/RichTextEditor";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const EMPTY = {
   title: "",
@@ -34,7 +34,6 @@ export function BlogFormPage() {
   const [loading, setLoading] = useState(!isNew);
   const [uploadingThumb, setUploadingThumb] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (isNew) return;
@@ -57,7 +56,7 @@ export function BlogFormPage() {
         });
       })
       .catch((err) => {
-        setError(err instanceof ApiError ? err.message : "Could not load post.");
+        toastError(errorText(err, "Could not load post."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -73,7 +72,6 @@ export function BlogFormPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError("");
     setSaving(true);
     const payload = {
       title: form.title,
@@ -94,9 +92,10 @@ export function BlogFormPage() {
       } else if (id) {
         await updateBlogPost(id, payload);
       }
+      toastSuccess(isNew ? "Blog post created." : "Blog post saved.");
       navigate("/blog");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save post.");
+      toastError(errorText(err, "Could not save post."));
     } finally {
       setSaving(false);
     }
@@ -120,10 +119,6 @@ export function BlogFormPage() {
           label="Back to list"
         />
       </div>
-
-      {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       <div className="grid grid-cols-12 items-start gap-6">
         <div className="col-span-12 space-y-4 lg:col-span-6">
@@ -192,12 +187,12 @@ export function BlogFormPage() {
                   e.target.value = "";
                   if (!file) return;
                   setUploadingThumb(true);
-                  setError("");
                   try {
                     const url = await uploadBlogImage(file);
                     update("thumbnail", url);
+                    toastSuccess("Image uploaded.");
                   } catch (err) {
-                    setError(err instanceof ApiError ? err.message : "Could not upload image.");
+                    toastError(errorText(err, "Could not upload image."));
                   } finally {
                     setUploadingThumb(false);
                   }

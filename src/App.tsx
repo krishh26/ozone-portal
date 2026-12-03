@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { GuestRoute, ProtectedRoute } from "./auth/ProtectedRoute";
+import { Toaster } from "./components/Toaster";
 import { AppShell } from "./layout/AppShell";
 import { AppointmentsPage } from "./pages/AppointmentsPage";
 import { BlogFormPage } from "./pages/BlogFormPage";
@@ -36,6 +37,7 @@ function RouteFallback() {
 export default function App() {
   return (
     <AuthProvider>
+      <Toaster />
       <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/forms/public/:publicId" element={<PublicFormPage />} />

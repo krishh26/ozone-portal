@@ -497,6 +497,10 @@ export async function formAction(id: string, action: "publish" | "close" | "arch
   return response.data;
 }
 
+export async function deleteForm(id: string): Promise<void> {
+  await apiFetch(`/forms/${id}`, { method: "DELETE" });
+}
+
 export async function getPublicForm(publicId: string): Promise<PublicForm> {
   const response = await apiFetch<ApiEnvelope<PublicForm>>(`/forms/public/${publicId}`);
   return response.data;
@@ -561,17 +565,36 @@ export async function updateSubmissionStatus(id: string, reviewStatus: ReviewSta
   return response.data;
 }
 
-export async function downloadFormCsv(formId: string) {
+export async function downloadFormCsv(params: string | {
+  formId?: string;
+  status?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+}) {
+  const filters = typeof params === "string" ? { formId: params } : params;
+  const query = new URLSearchParams();
+  if (filters.formId) query.set("formId", filters.formId);
+  if (filters.status) query.set("status", filters.status);
+  if (filters.q) query.set("q", filters.q);
+  if (filters.from) query.set("from", filters.from);
+  if (filters.to) query.set("to", filters.to);
+  const suffix = query.toString();
+  const path = filters.formId
+    ? `/forms/${filters.formId}/export${suffix ? `?${suffix}` : ""}`
+    : `/forms/submissions/export${suffix ? `?${suffix}` : ""}`;
   const token = getAuthToken();
-  const res = await fetch(`${API_BASE_URL}/forms/${formId}/export`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (!res.ok) throw new ApiError(res.status, "Could not export responses");
   const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const match = /filename="?([^"]+)"?/i.exec(disposition);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "form-responses.csv";
+  link.download = match?.[1] || "form-responses.xls";
   link.click();
   URL.revokeObjectURL(url);
 }

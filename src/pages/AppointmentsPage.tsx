@@ -9,7 +9,7 @@ import {
 import { ConfirmModal } from "../components/ConfirmModal";
 import { IconButton } from "../components/IconButton";
 import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, TrashIcon, XIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUS_OPTIONS: AppointmentStatus[] = ["pending", "confirmed", "cancelled"];
 
@@ -33,14 +33,12 @@ export function AppointmentsPage() {
   const [status, setStatus] = useState("");
   const [date, setDate] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Appointment | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const result = await listAppointments({
         page,
@@ -52,7 +50,7 @@ export function AppointmentsPage() {
       setPages(result.pages);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load appointments.");
+      toastError(errorText(err, "Could not load appointments."));
     } finally {
       setLoading(false);
     }
@@ -68,7 +66,6 @@ export function AppointmentsPage() {
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    setError("");
     try {
       await deleteAppointment(pendingDelete.id);
       const wasLastOnPage = items.length === 1 && page > 1;
@@ -77,8 +74,9 @@ export function AppointmentsPage() {
       setSelected((current) => (current?.id === pendingDelete.id ? null : current));
       setPendingDelete(null);
       if (wasLastOnPage) setPage((current) => Math.max(1, current - 1));
+      toastSuccess("Appointment deleted.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not delete appointment.");
+      toastError(errorText(err, "Could not delete appointment."));
     } finally {
       setDeleting(false);
     }
@@ -89,8 +87,9 @@ export function AppointmentsPage() {
       const updated = await updateAppointmentStatus(row.id, next);
       setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setSelected((current) => (current?.id === updated.id ? updated : current));
+      toastSuccess("Appointment status updated.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update status.");
+      toastError(errorText(err, "Could not update status."));
     }
   }
 
@@ -134,10 +133,6 @@ export function AppointmentsPage() {
           }}
         />
       </div>
-
-      {error ? (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="overflow-x-auto">

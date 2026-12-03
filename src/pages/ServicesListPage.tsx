@@ -3,24 +3,22 @@ import { deleteClinicService, listClinicServices, type ClinicService } from "../
 import { ConfirmModal } from "../components/ConfirmModal";
 import { IconButton } from "../components/IconButton";
 import { EyeIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 export function ServicesListPage() {
   const [items, setItems] = useState<ClinicService[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selected, setSelected] = useState<ClinicService | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ClinicService | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       setItems(await listClinicServices());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load services.");
+      toastError(errorText(err, "Could not load services."));
     } finally {
       setLoading(false);
     }
@@ -33,13 +31,13 @@ export function ServicesListPage() {
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    setError("");
     try {
       await deleteClinicService(pendingDelete.id);
       setItems((current) => current.filter((item) => item.id !== pendingDelete.id));
       setPendingDelete(null);
+      toastSuccess("Service deleted.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not delete service.");
+      toastError(errorText(err, "Could not delete service."));
     } finally {
       setDeleting(false);
     }
@@ -70,10 +68,6 @@ export function ServicesListPage() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-
-      {error ? (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="overflow-x-auto">

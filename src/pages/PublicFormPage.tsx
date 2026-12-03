@@ -7,6 +7,7 @@ import { newId, sectionRanges } from "../forms/fields";
 import { RespondentEmailField } from "../forms/RespondentEmailField";
 import "../forms/gform.css";
 import { ApiError } from "../lib/api";
+import { toastError } from "../lib/toast";
 
 export function PublicFormPage() {
   const { publicId = "" } = useParams();
@@ -75,7 +76,6 @@ export function PublicFormPage() {
     const email = trimEmail(respondentEmail);
     setRespondentEmail(email);
     setSubmitting(true);
-    setError("");
     setErrors({});
     try {
       const result = await submitPublicForm(publicId, {
@@ -93,12 +93,12 @@ export function PublicFormPage() {
       setDone(result.confirmationMessage || "Thank you. Your response has been recorded.");
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        toastError(err.message);
         if (err.details) {
           setErrors(Object.fromEntries(err.details.map((item) => [item.fieldId, item.message])));
         }
       } else {
-        setError("Could not submit the form.");
+        toastError("Could not submit the form.");
       }
     } finally {
       setSubmitting(false);
@@ -169,7 +169,6 @@ export function PublicFormPage() {
                   <span>{form.settings.consentText}</span>
                 </label>
                 <input className="hidden" tabIndex={-1} autoComplete="off" name="companyWebsite" />
-                {error ? <p style={{ marginTop: 12, color: "#d93025", fontSize: 13 }}>{error}</p> : null}
               </article>
             ) : null}
             <div className="gform-nav-row" style={{ marginTop: 8 }}>

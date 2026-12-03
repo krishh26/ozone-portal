@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { renderSVG } from "uqr";
 import type { ClinicForm } from "../api/client";
 import { publicFormUrl } from "../config/env";
+import { toastError, toastSuccess } from "../lib/toast";
 
 function qrSvg(text: string) {
   return renderSVG(text, { ecc: "M", border: 1, pixelSize: 6 });
@@ -131,7 +132,13 @@ export function ShareFormDialog({
                 className="gform-primary"
                 onClick={async () => {
                   const ok = await copyText(url, inputRef.current);
-                  setCopied(ok ? "Link copied successfully." : "Copy failed. Select the link above and copy it manually.");
+                  if (ok) {
+                    setCopied("Link copied successfully.");
+                    toastSuccess("Link copied.");
+                  } else {
+                    setCopied("Copy failed. Select the link above and copy it manually.");
+                    toastError("Copy failed. Select the link and copy it manually.");
+                  }
                 }}
               >
                 Copy link

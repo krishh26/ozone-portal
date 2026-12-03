@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { formAction, getForm, saveForm, type ClinicForm, type FormField } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { EyeIcon } from "../components/icons";
+import { ArrowLeftIcon, EyeIcon } from "../components/icons";
 import { FormRenderer } from "../forms/FormRenderer";
 import { RespondentEmailField } from "../forms/RespondentEmailField";
 import { FormResponsesPanel } from "../forms/FormResponsesPanel";
@@ -29,7 +29,7 @@ import {
   UndoIcon,
 } from "../forms/gformIcons";
 import "../forms/gform.css";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 function freshDraft(): FormDraft {
   return {
@@ -86,7 +86,6 @@ export function FormBuilderPage() {
   const [selected, setSelected] = useState<Selection>("header");
   const [tab, setTab] = useState<Tab>("questions");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(Boolean(formId));
   const [past, setPast] = useState<FormDraft[]>([]);
   const [future, setFuture] = useState<FormDraft[]>([]);
@@ -139,7 +138,7 @@ export function FormBuilderPage() {
         setPast([]);
         setFuture([]);
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load form."))
+      .catch((err) => toastError(errorText(err, "Could not load form.")))
       .finally(() => setLoading(false));
   }, [formId]);
 
@@ -174,7 +173,6 @@ export function FormBuilderPage() {
         lastSaved.current = snapshot(draft);
         setForm(saved);
         setSaveStatus("saved");
-        setError("");
         if (!formId) {
           skipLoad.current = true;
           navigate(`/forms/${saved.id}/edit`, { replace: true });
@@ -182,7 +180,7 @@ export function FormBuilderPage() {
       } catch (err) {
         if (gen !== saveGen.current) return;
         setSaveStatus("error");
-        setError(err instanceof ApiError ? err.message : "Could not save draft.");
+        toastError(errorText(err, "Could not save draft."));
       }
     }, 800);
     return () => window.clearTimeout(timer);
@@ -270,14 +268,14 @@ export function FormBuilderPage() {
 
   async function onPublish() {
     try {
-      setError("");
       setPublishing(true);
       const saved = await persistNow();
       const result = await formAction(saved.id, "publish");
       setForm(unwrapForm(result, saved));
+      toastSuccess("Form published.");
     } catch (err) {
       setSaveStatus("error");
-      setError(err instanceof ApiError ? err.message : "Could not publish.");
+      toastError(errorText(err, "Could not publish."));
     } finally {
       setPublishing(false);
     }
@@ -288,7 +286,7 @@ export function FormBuilderPage() {
       if (!form?.publicId) await persistNow();
       setShareOpen(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not prepare a share link yet.");
+      toastError(errorText(err, "Could not prepare a share link yet."));
     }
   }
 
@@ -299,9 +297,10 @@ export function FormBuilderPage() {
       else {
         const next = await formAction(form.id, "close");
         setForm(unwrapForm(next, form));
+        toastSuccess("Form is no longer accepting responses.");
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update response collection.");
+      toastError(errorText(err, "Could not update response collection."));
     }
   }
 
@@ -330,6 +329,10 @@ export function FormBuilderPage() {
     <div className="gform-workspace">
       <header className="gform-topbar">
         <div className="gform-topbar-left">
+          <button type="button" className="gform-back" onClick={() => navigate("/forms")}>
+            <ArrowLeftIcon className="h-4 w-4" />
+            Back
+          </button>
           <button type="button" className="gform-form-icon" title="All forms" onClick={() => navigate("/forms")}>
             <FormLogoIcon />
           </button>
@@ -388,7 +391,6 @@ export function FormBuilderPage() {
         </button>
       </nav>
 
-      {error ? <p className="gform-error">{error}</p> : null}
       {loading ? <p className="gform-empty">Loading form…</p> : null}
 
       {!loading && tab === "questions" ? (

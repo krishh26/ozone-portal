@@ -3,24 +3,22 @@ import { deleteBlogPost, listBlogPosts, type BlogPost } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { IconButton } from "../components/IconButton";
 import { EyeIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
-import { ApiError } from "../lib/api";
+import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 export function BlogListPage() {
   const [items, setItems] = useState<BlogPost[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selected, setSelected] = useState<BlogPost | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BlogPost | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       setItems(await listBlogPosts());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load blog posts.");
+      toastError(errorText(err, "Could not load blog posts."));
     } finally {
       setLoading(false);
     }
@@ -33,13 +31,13 @@ export function BlogListPage() {
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    setError("");
     try {
       await deleteBlogPost(pendingDelete.id);
       setItems((current) => current.filter((item) => item.id !== pendingDelete.id));
       setPendingDelete(null);
+      toastSuccess("Blog post deleted.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not delete post.");
+      toastError(errorText(err, "Could not delete post."));
     } finally {
       setDeleting(false);
     }
@@ -70,10 +68,6 @@ export function BlogListPage() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-
-      {error ? (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      ) : null}
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="overflow-x-auto">
