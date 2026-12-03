@@ -371,3 +371,196 @@ export async function deleteClinicService(id: string): Promise<void> {
 export async function uploadServiceImage(file: File): Promise<string> {
   return uploadImageFile(file, "/services/admin/upload");
 }
+
+export type FormStatus = "draft" | "published" | "closed" | "archived";
+export type ReviewStatus = "new" | "reviewed" | "completed";
+export type QuestionType =
+  | "short_text"
+  | "long_text"
+  | "number"
+  | "email"
+  | "phone"
+  | "date"
+  | "radio"
+  | "checkbox"
+  | "dropdown"
+  | "yes_no"
+  | "heading";
+
+export interface FormOption {
+  id: string;
+  label: string;
+}
+
+export interface FormField {
+  fieldId: string;
+  type: QuestionType;
+  label: string;
+  helpText: string;
+  placeholder: string;
+  required: boolean;
+  options: FormOption[];
+  validation: {
+    min: number | null;
+    max: number | null;
+    minLength: number | null;
+    maxLength: number | null;
+  };
+  showIf: { fieldId: string; equals: string } | null;
+  mapsTo?: "" | "name" | "phone" | "email";
+}
+
+export interface ClinicForm {
+  id: string;
+  title: string;
+  description: string;
+  publicId: string;
+  status: FormStatus;
+  currentVersion: number;
+  fields: FormField[];
+  settings: { confirmationMessage: string; consentText: string };
+  submissionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicForm {
+  publicId: string;
+  title: string;
+  description: string;
+  version: number;
+  fields: FormField[];
+  settings: { confirmationMessage: string; consentText: string };
+}
+
+export interface FormSubmission {
+  id: string;
+  formId: string;
+  formTitle: string;
+  formVersionId: string;
+  respondentName: string;
+  respondentPhone: string;
+  respondentEmail: string;
+  reviewStatus: ReviewStatus;
+  submittedAt: string;
+  reviewedAt: string | null;
+  answers: { fieldId: string; label: string; type: string; value: string | string[] }[];
+  version?: number | null;
+  versionTitle?: string;
+}
+
+export async function listForms(params: { page?: number; q?: string; status?: string; limit?: number }) {
+  const query = new URLSearchParams();
+  query.set("page", String(params.page ?? 1));
+  query.set("limit", String(params.limit ?? 20));
+  if (params.q) query.set("q", params.q);
+  if (params.status) query.set("status", params.status);
+  const response = await apiFetch<ListResponse<ClinicForm>>(`/forms?${query.toString()}`);
+  return {
+    items: response.data,
+    total: response.pagination?.total ?? response.data.length,
+    pages: response.pagination?.pages ?? 1,
+    page: response.pagination?.page ?? 1,
+  };
+}
+
+export async function getForm(id: string): Promise<ClinicForm> {
+  const response = await apiFetch<ApiEnvelope<ClinicForm>>(`/forms/${id}`);
+  return response.data;
+}
+
+export async function saveForm(
+  payload: Partial<Pick<ClinicForm, "title" | "description" | "fields" | "settings">>,
+  id?: string,
+): Promise<ClinicForm> {
+  const response = await apiFetch<ApiEnvelope<ClinicForm>>(id ? `/forms/${id}` : "/forms", {
+    method: id ? "PATCH" : "POST",
+    body: JSON.stringify(payload),
+  });
+  return response.data;
+}
+
+export async function formAction(id: string, action: "publish" | "close" | "archive" | "duplicate") {
+  const response = await apiFetch<ApiEnvelope<ClinicForm | { form: ClinicForm }>>(`/forms/${id}/${action}`, {
+    method: "POST",
+  });
+  return response.data;
+}
+
+export async function getPublicForm(publicId: string): Promise<PublicForm> {
+  const response = await apiFetch<ApiEnvelope<PublicForm>>(`/forms/public/${publicId}`);
+  return response.data;
+}
+
+export async function submitPublicForm(
+  publicId: string,
+  body: {
+    answers: { fieldId: string; value: unknown }[];
+    consentAccepted: boolean;
+    clientSubmissionId: string;
+    companyWebsite?: string;
+  },
+) {
+  const response = await apiFetch<ApiEnvelope<{ confirmationMessage: string; duplicate: boolean }>>(
+    `/forms/public/${publicId}/submissions`,
+    { method: "POST", body: JSON.stringify(body) },
+  );
+  return response.data;
+}
+
+export async function listFormSubmissions(params: {
+  page?: number;
+  limit?: number;
+  formId?: string;
+  status?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+}) {
+  const query = new URLSearchParams();
+  query.set("page", String(params.page ?? 1));
+  query.set("limit", String(params.limit ?? 20));
+  if (params.formId) query.set("formId", params.formId);
+  if (params.status) query.set("status", params.status);
+  if (params.q) query.set("q", params.q);
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  const path = params.formId
+    ? `/forms/${params.formId}/submissions?${query.toString()}`
+    : `/forms/submissions?${query.toString()}`;
+  const response = await apiFetch<ListResponse<FormSubmission>>(path);
+  return {
+    items: response.data,
+    total: response.pagination?.total ?? response.data.length,
+    pages: response.pagination?.pages ?? 1,
+    page: response.pagination?.page ?? 1,
+  };
+}
+
+export async function getFormSubmission(id: string): Promise<FormSubmission> {
+  const response = await apiFetch<ApiEnvelope<FormSubmission>>(`/forms/submissions/${id}`);
+  return response.data;
+}
+
+export async function updateSubmissionStatus(id: string, reviewStatus: ReviewStatus) {
+  const response = await apiFetch<ApiEnvelope<FormSubmission>>(`/forms/submissions/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ reviewStatus }),
+  });
+  return response.data;
+}
+
+export async function downloadFormCsv(formId: string) {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE_URL}/forms/${formId}/export`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) throw new ApiError(res.status, "Could not export responses");
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "form-responses.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}

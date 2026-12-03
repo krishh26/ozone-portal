@@ -5,11 +5,17 @@ const TOKEN_KEY = "ozone.auth.token";
 
 export class ApiError extends Error {
   status: number;
+  details?: { fieldId: string; message: string }[];
 
-  constructor(status: number, message: string) {
+  constructor(
+    status: number,
+    message: string,
+    details?: { fieldId: string; message: string }[],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -40,20 +46,38 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     try {
       const body = (await res.json()) as {
         message?: string;
-        error?: string | { message?: string };
+        error?: string | { message?: string; details?: { fieldId: string; message: string }[] };
       };
       if (typeof body.error === "object" && body.error?.message) {
         message = body.error.message;
+        throw new ApiError(res.status, message, body.error.details);
       } else if (body.message) {
         message = body.message;
       } else if (typeof body.error === "string") {
         message = body.error;
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
     }
     throw new ApiError(res.status, message);
   }
 
-  return resolveMediaTree((await res.json()) as T);
+  const raw = await res.text();
+  if (!raw) {
+    return {} as T;
+  }
+  const payload = JSON.parse(raw) as T & {
+    success?: boolean;
+    message?: string;
+    error?: string | { message?: string; details?: { fieldId: string; message: string }[] };
+  };
+  if (payload && payload.success === false) {
+    const err = payload.error;
+    const message =
+      typeof err === "object" && err?.message
+        ? err.message
+        : payload.message || "Request failed";
+    throw new ApiError(res.status, message, typeof err === "object" ? err.details : undefined);
+  }
+  return resolveMediaTree(payload);
 }
