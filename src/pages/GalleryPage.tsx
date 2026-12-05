@@ -8,8 +8,10 @@ import {
   type GalleryItem,
 } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
-import { CheckIcon, EyeIcon, EyeOffIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
+import { Modal } from "../components/Modal";
+import { CheckIcon, EyeIcon, EyeOffIcon, PlusIcon, TrashIcon } from "../components/icons";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const CATEGORIES = ["skin", "laser", "hair", "events"] as const;
@@ -168,6 +170,10 @@ export function GalleryPage() {
 
       {loading ? (
         <p className="text-slate-500">Loading gallery…</p>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+          <EmptyState title="No images yet" description="Upload an image to add it to the clinic website gallery." />
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
@@ -226,21 +232,14 @@ export function GalleryPage() {
       ) : null}
 
       {preview ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4" onClick={() => setPreview(null)}>
-          <div
-            className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 p-4">
-              <div>
-                <h2 className="text-lg font-semibold">{preview.title}</h2>
-                <p className="text-sm capitalize text-slate-500">{preview.category}</p>
-              </div>
-              <IconButton icon={<XIcon />} label="Close" onClick={() => setPreview(null)} />
-            </div>
-            <img src={preview.image} alt={preview.title} className="max-h-[70vh] w-full object-contain bg-slate-50" />
-          </div>
-        </div>
+        <Modal
+          title={preview.title}
+          subtitle={<span className="capitalize">{preview.category}</span>}
+          onClose={() => setPreview(null)}
+          padded={false}
+        >
+          <img src={preview.image} alt={preview.title} className="max-h-[70vh] w-full bg-slate-50 object-contain" />
+        </Modal>
       ) : null}
     </div>
   );

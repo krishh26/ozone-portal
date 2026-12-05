@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { deleteClinicService, listClinicServices, type ClinicService } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
-import { EyeIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
+import { DetailRow, Modal } from "../components/Modal";
+import { EyeIcon, PencilIcon, PlusIcon, TrashIcon } from "../components/icons";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 export function ServicesListPage() {
@@ -90,8 +92,8 @@ export function ServicesListPage() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-center text-slate-500" colSpan={5}>
-                    No services yet.
+                  <td colSpan={5}>
+                    <EmptyState title="No services yet" description="Add a treatment to show it on the clinic website." />
                   </td>
                 </tr>
               ) : (
@@ -151,45 +153,20 @@ export function ServicesListPage() {
       ) : null}
 
       {selected ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4" onClick={() => setSelected(null)}>
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold">{selected.name}</h2>
-                <p className="text-sm text-slate-500">/services/{selected.slug}</p>
-              </div>
-              <IconButton icon={<XIcon />} label="Close" onClick={() => setSelected(null)} />
-            </div>
-            {selected.image ? (
-              <img src={selected.image} alt="" className="mt-4 h-40 w-full rounded-lg object-cover" />
-            ) : null}
-            <dl className="mt-4 grid gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Category</dt>
-                <dd className="capitalize">{selected.category}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Duration</dt>
-                <dd>{selected.duration || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Starting price</dt>
-                <dd>{selected.startingPrice || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Status</dt>
-                <dd>{selected.published ? "published" : "draft"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Short description</dt>
-                <dd>{selected.shortDesc || "—"}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
+        <Modal title={selected.name} subtitle={`/services/${selected.slug}`} onClose={() => setSelected(null)}>
+          {selected.image ? (
+            <img src={selected.image} alt="" className="mb-4 h-40 w-full rounded-xl object-cover" />
+          ) : null}
+          <dl>
+            <DetailRow label="Category">
+              <span className="capitalize">{selected.category}</span>
+            </DetailRow>
+            <DetailRow label="Duration">{selected.duration || "—"}</DetailRow>
+            <DetailRow label="Starting price">{selected.startingPrice || "—"}</DetailRow>
+            <DetailRow label="Status">{selected.published ? "published" : "draft"}</DetailRow>
+            <DetailRow label="Description">{selected.shortDesc || "—"}</DetailRow>
+          </dl>
+        </Modal>
       ) : null}
     </div>
   );

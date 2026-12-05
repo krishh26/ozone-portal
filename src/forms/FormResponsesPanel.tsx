@@ -8,6 +8,7 @@ import {
   type FormSubmission,
   type ReviewStatus,
 } from "../api/client";
+import { EmptyState } from "../components/EmptyState";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUSES: ReviewStatus[] = ["new", "reviewed", "completed"];
@@ -127,7 +128,7 @@ export function FormResponsesPanel({ formId, submissionCount, fields = [], onTot
 
       {!loading && count === 0 ? (
         <article className="gform-card">
-          <p className="gform-empty">No responses yet. Published forms collect answers here.</p>
+          <EmptyState title="No responses yet" description="Published forms collect answers here." />
         </article>
       ) : null}
 

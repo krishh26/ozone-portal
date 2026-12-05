@@ -9,6 +9,8 @@ import {
   type FormSubmission,
   type ReviewStatus,
 } from "../api/client";
+import { EmptyState } from "../components/EmptyState";
+import { DetailRow, Modal } from "../components/Modal";
 import { FormsNav } from "../forms/FormsNav";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
@@ -121,8 +123,6 @@ export function FormResponsesPage() {
           Export Excel
         </button>
       </div>
-      {loading ? <p className="text-sm text-slate-500">Loading responses…</p> : null}
-      {!loading && items.length === 0 ? <p className="text-sm text-slate-500">No responses match these filters.</p> : null}
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b text-xs uppercase text-slate-500">
@@ -136,7 +136,20 @@ export function FormResponsesPage() {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {loading ? (
+              <tr>
+                <td className="px-4 py-8 text-center text-slate-500" colSpan={6}>
+                  Loading responses…
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td colSpan={6}>
+                  <EmptyState title="No responses yet" description="No responses match these filters." />
+                </td>
+              </tr>
+            ) : (
+            items.map((item) => (
               <tr key={item.id} className="border-b last:border-0">
                 <td className="px-4 py-3">
                   <p>{item.respondentName || "Unnamed"}</p>
@@ -150,7 +163,8 @@ export function FormResponsesPage() {
                   <button type="button" className="text-amber-800" onClick={() => void open(item.id)}>View</button>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>
@@ -160,39 +174,44 @@ export function FormResponsesPage() {
         <button type="button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Next</button>
       </div>
       {selected ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="max-h-[85vh] w-full max-w-lg overflow-auto rounded-xl bg-white p-5">
-            <div className="mb-3 flex items-start justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">{selected.formTitle}</h2>
-                <p className="text-xs text-slate-500">
-                  Version {selected.version ?? "—"} · {new Date(selected.submittedAt).toLocaleString("en-IN")}
-                </p>
-              </div>
-              <button type="button" onClick={() => setSelected(null)}>Close</button>
-            </div>
-            <p className="mb-1 text-sm">{selected.respondentName || "No name mapped"}</p>
-            <p className="mb-3 text-sm">{selected.respondentEmail || "—"}</p>
-            <dl className="space-y-3 text-sm">
-              {selected.answers.map((answer) => (
-                <div key={answer.fieldId}>
-                  <dt className="text-slate-500">{answer.label}</dt>
-                  <dd>{Array.isArray(answer.value) ? answer.value.join(", ") : answer.value || "—"}</dd>
-                </div>
+        <Modal
+          title={selected.formTitle}
+          subtitle={`Version ${selected.version ?? "—"} · ${new Date(selected.submittedAt).toLocaleString("en-IN")}`}
+          onClose={() => setSelected(null)}
+        >
+          <dl>
+            <DetailRow label="Name">{selected.respondentName || "No name mapped"}</DetailRow>
+            <DetailRow label="Email">
+              {selected.respondentEmail ? (
+                <a className="text-amber-800" href={`mailto:${selected.respondentEmail}`}>
+                  {selected.respondentEmail}
+                </a>
+              ) : (
+                "—"
+              )}
+            </DetailRow>
+            <DetailRow label="Phone">{selected.respondentPhone || "—"}</DetailRow>
+            {selected.answers.map((answer) => (
+              <DetailRow key={answer.fieldId} label={answer.label}>
+                {Array.isArray(answer.value) ? answer.value.join(", ") : answer.value || "—"}
+              </DetailRow>
+            ))}
+          </dl>
+          <label className="mt-4 block text-sm font-medium text-slate-700">
+            Review status
+            <select
+              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-700"
+              value={selected.reviewStatus}
+              onChange={(event) => void changeStatus(event.target.value as ReviewStatus)}
+            >
+              {STATUSES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
               ))}
-            </dl>
-            <label className="mt-4 block text-sm">
-              Review status
-              <select
-                className="mt-1 w-full rounded-lg border px-2 py-2"
-                value={selected.reviewStatus}
-                onChange={(event) => void changeStatus(event.target.value as ReviewStatus)}
-              >
-                {STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-          </div>
-        </div>
+            </select>
+          </label>
+        </Modal>
       ) : null}
     </div>
   );

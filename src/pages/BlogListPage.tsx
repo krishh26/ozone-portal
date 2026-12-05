@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { deleteBlogPost, listBlogPosts, type BlogPost } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
-import { EyeIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from "../components/icons";
+import { DetailRow, Modal } from "../components/Modal";
+import { EyeIcon, PencilIcon, PlusIcon, TrashIcon } from "../components/icons";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 export function BlogListPage() {
@@ -90,8 +92,8 @@ export function BlogListPage() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-center text-slate-500" colSpan={5}>
-                    No blog posts yet.
+                  <td colSpan={5}>
+                    <EmptyState title="No blog posts yet" description="Create a post to publish it on the clinic website." />
                   </td>
                 </tr>
               ) : (
@@ -151,42 +153,15 @@ export function BlogListPage() {
       ) : null}
 
       {selected ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4" onClick={() => setSelected(null)}>
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold">{selected.title}</h2>
-                <p className="text-sm text-slate-500">/{selected.slug}</p>
-              </div>
-              <IconButton icon={<XIcon />} label="Close" onClick={() => setSelected(null)} />
-            </div>
-            <dl className="mt-4 grid gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Category</dt>
-                <dd>{selected.category || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Date</dt>
-                <dd>{selected.date || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Author</dt>
-                <dd>{selected.author || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Status</dt>
-                <dd>{selected.published ? "published" : "draft"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Excerpt</dt>
-                <dd>{selected.excerpt || "—"}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
+        <Modal title={selected.title} subtitle={`/${selected.slug}`} onClose={() => setSelected(null)}>
+          <dl>
+            <DetailRow label="Category">{selected.category || "—"}</DetailRow>
+            <DetailRow label="Date">{selected.date || "—"}</DetailRow>
+            <DetailRow label="Author">{selected.author || "—"}</DetailRow>
+            <DetailRow label="Status">{selected.published ? "published" : "draft"}</DetailRow>
+            <DetailRow label="Excerpt">{selected.excerpt || "—"}</DetailRow>
+          </dl>
+        </Modal>
       ) : null}
     </div>
   );

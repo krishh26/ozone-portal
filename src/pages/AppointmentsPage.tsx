@@ -7,8 +7,10 @@ import {
   type AppointmentStatus,
 } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
-import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, TrashIcon, XIcon } from "../components/icons";
+import { DetailRow, Modal } from "../components/Modal";
+import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, TrashIcon } from "../components/icons";
 import { errorText, toastError, toastSuccess } from "../lib/toast";
 
 const STATUS_OPTIONS: AppointmentStatus[] = ["pending", "confirmed", "cancelled"];
@@ -158,8 +160,11 @@ export function AppointmentsPage() {
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-center text-slate-500" colSpan={8}>
-                    No appointments yet. Book one from the clinic website.
+                  <td colSpan={8}>
+                    <EmptyState
+                      title="No appointments yet"
+                      description="Book one from the clinic website to see it here."
+                    />
                   </td>
                 </tr>
               ) : (
@@ -230,68 +235,45 @@ export function AppointmentsPage() {
       </div>
 
       {selected ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4" onClick={() => setSelected(null)}>
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold">{selected.name}</h2>
-                <p className="text-sm text-slate-500">
-                  {selected.date} · {selected.time}
-                </p>
-              </div>
-              <IconButton icon={<XIcon />} label="Close" onClick={() => setSelected(null)} />
-            </div>
-            <dl className="mt-4 grid gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Phone</dt>
-                <dd>
-                  <a className="text-amber-800" href={`tel:${selected.phone}`}>
-                    {selected.phone}
-                  </a>
-                </dd>
-              </div>
-              {selected.email ? (
-                <div>
-                  <dt className="text-slate-500">Email</dt>
-                  <dd>
-                    <a className="text-amber-800" href={`mailto:${selected.email}`}>
-                      {selected.email}
-                    </a>
-                  </dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="text-slate-500">Service</dt>
-                <dd>{selected.serviceName || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Doctor</dt>
-                <dd>{selected.doctorName || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Notes</dt>
-                <dd className="whitespace-pre-wrap">{selected.notes || "—"}</dd>
-              </div>
-            </dl>
-            <label className="mt-5 block text-sm font-medium text-slate-700">
-              Status
-              <select
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={selected.status}
-                onChange={(e) => void changeStatus(selected, e.target.value as AppointmentStatus)}
-              >
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
+        <Modal
+          title={selected.name}
+          subtitle={`${selected.date} · ${selected.time}`}
+          onClose={() => setSelected(null)}
+        >
+          <dl>
+            <DetailRow label="Phone">
+              <a className="text-amber-800" href={`tel:${selected.phone}`}>
+                {selected.phone}
+              </a>
+            </DetailRow>
+            {selected.email ? (
+              <DetailRow label="Email">
+                <a className="text-amber-800" href={`mailto:${selected.email}`}>
+                  {selected.email}
+                </a>
+              </DetailRow>
+            ) : null}
+            <DetailRow label="Service">{selected.serviceName || "—"}</DetailRow>
+            <DetailRow label="Doctor">{selected.doctorName || "—"}</DetailRow>
+            <DetailRow label="Notes">
+              <span className="whitespace-pre-wrap">{selected.notes || "—"}</span>
+            </DetailRow>
+          </dl>
+          <label className="mt-4 block text-sm font-medium text-slate-700">
+            Status
+            <select
+              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-700"
+              value={selected.status}
+              onChange={(e) => void changeStatus(selected, e.target.value as AppointmentStatus)}
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        </Modal>
       ) : null}
 
       {pendingDelete ? (

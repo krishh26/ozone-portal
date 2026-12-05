@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 
 const variants = {
   ghost:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40",
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40",
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-amber-800 px-4 py-2 text-sm font-medium text-white hover:bg-amber-900 disabled:opacity-60",
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-amber-800 px-4 py-2 text-sm font-medium text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60",
   danger:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg p-2 text-red-700 hover:bg-red-50 disabled:opacity-40",
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg p-2 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40",
   outline:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50 disabled:opacity-40",
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40",
 };
 
 interface SharedProps {

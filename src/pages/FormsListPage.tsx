@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { deleteForm, formAction, listForms, type ClinicForm, type FormStatus } from "../api/client";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
 import { CopyIcon, PencilIcon, PlusIcon, ShareIcon, StopCircleIcon, TrashIcon } from "../components/icons";
 import { FormsNav } from "../forms/FormsNav";
@@ -130,8 +131,6 @@ export function FormsListPage() {
         </select>
       </div>
       <p className="mb-3 text-sm text-slate-500">{total} forms</p>
-      {loading ? <p className="text-sm text-slate-500">Loading forms…</p> : null}
-      {!loading && items.length === 0 ? <p className="text-sm text-slate-500">No forms yet.</p> : null}
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b text-xs uppercase text-slate-500">
@@ -144,7 +143,20 @@ export function FormsListPage() {
             </tr>
           </thead>
           <tbody>
-            {items.map((form) => (
+            {loading ? (
+              <tr>
+                <td className="px-4 py-8 text-center text-slate-500" colSpan={5}>
+                  Loading forms…
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td colSpan={5}>
+                  <EmptyState title="No forms yet" description="Create a form to start collecting patient responses." />
+                </td>
+              </tr>
+            ) : (
+            items.map((form) => (
               <tr key={form.id} className="border-b last:border-0">
                 <td className="px-4 py-3 font-medium">{form.title}</td>
                 <td className="px-4 py-3 capitalize">{form.status}</td>
@@ -171,7 +183,8 @@ export function FormsListPage() {
                   </div>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>
